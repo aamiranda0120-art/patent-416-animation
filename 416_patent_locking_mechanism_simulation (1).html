@@ -1,0 +1,2105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U.S. Patent No. 10,767,416 ('416 Patent) 鎖定機構動態模擬</title>
+  <style>
+    :root {
+      --bg-cream: #F8F5F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F2EDE4;
+      --border-warm: #E0D8CC;
+      --navy: #1A2B3C;
+      --navy-muted: #4A5B6C;
+      --terracotta: #C85A32;
+      --terracotta-soft: #FDF1EC;
+      --teal: #0F766E;
+      --teal-soft: #ECFDF5;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --crimson: #C92A2A;
+      --crimson-soft: #FFF5F5;
+      --green-live: #15803D;
+      --shadow-sm: 0 2px 8px rgba(26, 43, 60, 0.06);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-cream);
+      color: var(--navy);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .app-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-warm);
+      padding: 12px 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .patent-pill {
+      background: var(--terracotta-soft);
+      color: var(--terracotta);
+      border: 1px solid rgba(200, 90, 50, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .app-header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .case-cite {
+      font-size: 12px;
+      color: var(--navy-muted);
+      margin-top: 2px;
+    }
+
+    .legend-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--bg-cream);
+      border: 1px solid var(--border-warm);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Control Deck */
+    .control-bar {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom: 1px solid var(--border-warm);
+      padding: 10px 24px;
+    }
+
+    .control-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-card);
+      color: var(--navy);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--terracotta);
+      color: var(--terracotta);
+    }
+
+    .btn-play {
+      background: #14532D;
+      border-color: #14532D;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(20, 83, 45, 0.22);
+    }
+
+    .btn-play:hover {
+      background: #166534;
+      border-color: #166534;
+      color: #FFFFFF;
+    }
+
+    .btn-play.paused {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      box-shadow: 0 2px 6px rgba(200, 90, 50, 0.24);
+    }
+
+    .btn-play.paused:hover {
+      background: #B24C27;
+    }
+
+    .live-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #4ADE80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.35);
+      transition: background 0.2s;
+    }
+
+    .btn-play.paused .live-indicator {
+      background: #FDE68A;
+      box-shadow: none;
+    }
+
+    .btn-snap.active-locked {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .btn-snap.active-unlocked {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      color: #FFFFFF;
+    }
+
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--bg-cream);
+      border: 1px solid var(--border-warm);
+      padding: 6px 11px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s;
+    }
+
+    .toggle-pill:hover {
+      border-color: var(--terracotta);
+    }
+
+    .toggle-pill input {
+      accent-color: var(--terracotta);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    /* Sliders Row */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .slider-card {
+      position: relative;
+      background: var(--bg-cream);
+      border: 1px solid var(--border-warm);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slider-card label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    .slider-card input[type="range"] {
+      flex: 1;
+      accent-color: var(--terracotta);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .slider-val {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--terracotta);
+      min-width: 74px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .lock-toast {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: -36px;
+      z-index: 30;
+      background: var(--crimson);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(201, 42, 42, 0.3);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .lock-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .shake {
+      animation: shakeAnim 0.36s ease-in-out;
+      border-color: var(--crimson) !important;
+    }
+
+    /* Main 2-Column Layout */
+    .workspace {
+      flex: 1;
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 24px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Left SVG Panel */
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-warm);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-topbar {
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-warm);
+      padding: 9px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .phase-strip {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .fig-tag {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .fig-tag.unlocked {
+      background: var(--terracotta);
+    }
+
+    .fig-tag.moving {
+      background: var(--amber);
+    }
+
+    .stage-subtitle {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .stage-hint {
+      font-size: 11px;
+      color: var(--navy-muted);
+    }
+
+    /* Auto-Cycle Phase Progress Bar */
+    .cycle-progress-track {
+      width: 100%;
+      height: 4px;
+      background: #E8E2D9;
+      overflow: hidden;
+    }
+
+    .cycle-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--navy), var(--terracotta));
+      transition: width 0.05s linear;
+    }
+
+    .svg-container {
+      background: #FBF9F5;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    #patentSvg {
+      width: 100%;
+      height: auto;
+      max-height: 550px;
+      display: block;
+      user-select: none;
+    }
+
+    .svg-part {
+      cursor: pointer;
+    }
+
+    .svg-part:hover {
+      filter: drop-shadow(0 0 6px rgba(200, 90, 50, 0.55));
+    }
+
+    .svg-part.is-selected {
+      filter: drop-shadow(0 0 8px rgba(200, 90, 50, 0.85));
+    }
+
+    .callout-item {
+      cursor: pointer;
+    }
+
+    .callout-item:hover .callout-rect,
+    .callout-item.is-selected .callout-rect {
+      stroke: #C85A32;
+      stroke-width: 2;
+      fill: #FFF7ED;
+    }
+
+    .callout-item:hover .callout-leader,
+    .callout-item.is-selected .callout-leader {
+      stroke: #C85A32;
+      stroke-width: 2;
+    }
+
+    /* Bottom Dark Legal Ticker */
+    .stage-footer {
+      background: var(--navy);
+      color: #F8FAFC;
+      padding: 12px 18px;
+      border-top: 1px solid #0F172A;
+    }
+
+    .footer-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+
+    .footer-badge {
+      background: var(--terracotta);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    .footer-title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .footer-desc {
+      font-size: 12px;
+      color: #CBD5E1;
+      line-height: 1.55;
+    }
+
+    /* Right Educational Panel */
+    .side-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-warm);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tabs-header {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-warm);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      padding: 12px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy-muted);
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      color: var(--navy);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--terracotta);
+      border-bottom-color: var(--terracotta);
+    }
+
+    .tab-body {
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-body.hidden {
+      display: none;
+    }
+
+    /* Live Status Grid */
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .status-box {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-warm);
+      border-radius: var(--radius-md);
+      padding: 9px 11px;
+    }
+
+    .status-box.full {
+      grid-column: 1 / -1;
+    }
+
+    .status-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--navy-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 3px;
+    }
+
+    .status-value {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .status-box.ok {
+      background: var(--teal-soft);
+      border-color: rgba(15, 118, 110, 0.35);
+    }
+
+    .status-box.ok .status-value {
+      color: #065F46;
+    }
+
+    .status-box.warn {
+      background: var(--amber-soft);
+      border-color: rgba(217, 119, 6, 0.4);
+    }
+
+    .status-box.warn .status-value {
+      color: #92400E;
+    }
+
+    /* Inspector Card */
+    .inspector-box {
+      background: var(--bg-cream);
+      border: 1px solid var(--border-warm);
+      border-left: 4px solid var(--terracotta);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .inspector-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .inspector-cite {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--terracotta);
+      background: var(--terracotta-soft);
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .inspector-claim {
+      font-size: 11.5px;
+      font-style: italic;
+      color: #334155;
+      background: #FFFFFF;
+      border: 1px dashed var(--border-warm);
+      padding: 5px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .inspector-text {
+      font-size: 12px;
+      color: var(--navy);
+      line-height: 1.55;
+    }
+
+    /* Part Quick-Select Chips */
+    .section-heading {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .part-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .part-chip {
+      appearance: none;
+      border: 1px solid var(--border-warm);
+      background: var(--bg-card);
+      color: var(--navy);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .part-chip:hover {
+      border-color: var(--terracotta);
+      color: var(--terracotta);
+    }
+
+    .part-chip.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+
+    /* Court Construction Box */
+    .construction-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-warm);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+    }
+
+    .construction-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .construction-list li {
+      font-size: 11.5px;
+      color: var(--navy);
+    }
+
+    .term-en {
+      font-weight: 700;
+      color: var(--terracotta);
+    }
+
+    /* Tab 2 Comparison Cards */
+    .compare-intro {
+      font-size: 12px;
+      color: var(--navy-muted);
+      line-height: 1.55;
+    }
+
+    .compare-card {
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-warm);
+      padding: 11px;
+    }
+
+    .compare-card.valid {
+      background: var(--teal-soft);
+      border-color: rgba(15, 118, 110, 0.35);
+    }
+
+    .compare-card.excluded {
+      background: var(--crimson-soft);
+      border-color: rgba(201, 42, 42, 0.32);
+    }
+
+    .compare-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .compare-title {
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .compare-card.valid .compare-title {
+      color: #065F46;
+    }
+
+    .compare-card.excluded .compare-title {
+      color: #991B1B;
+    }
+
+    .compare-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    .compare-badge.valid {
+      background: var(--teal);
+    }
+
+    .compare-badge.excluded {
+      background: var(--crimson);
+    }
+
+    .compare-svg {
+      width: 100%;
+      height: auto;
+      background: #FFFFFF;
+      border-radius: 8px;
+      border: 1px solid rgba(26, 43, 60, 0.1);
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .compare-desc {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--navy);
+    }
+
+    .festo-note {
+      background: var(--amber-soft);
+      border: 1px solid rgba(217, 119, 6, 0.38);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: #78350F;
+      line-height: 1.55;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sliders-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-header, .control-bar, .workspace {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .app-header h1 {
+        font-size: 15.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <div class="title-row">
+          <span class="patent-pill">U.S. Patent No. 10,767,416</span>
+          <h1>系爭專利鎖定機構動態模擬（FIG. 13A / FIG. 13B）</h1>
+        </div>
+        <div class="case-cite">
+          <em>Little Giant Ladder Systems, LLC v. Tricam Industries, Inc.</em>, No. 24-2115 (Fed. Cir. Feb. 5, 2026) — CAFC Opinion pp. 3–5, 9–10, 13–16
+        </div>
+      </div>
+      <div class="legend-chips">
+        <span class="legend-chip"><span class="dot" style="background:#0F766E;"></span>153 第一支架</span>
+        <span class="legend-chip"><span class="dot" style="background:#D97706;"></span>Cavity 凹槽空間</span>
+        <span class="legend-chip"><span class="dot" style="background:#C92A2A;"></span>150 第一卡合銷</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Control Bar -->
+  <section class="control-bar">
+    <div class="control-inner">
+      <div class="control-row">
+        <div class="btn-group">
+          <button id="btnPlayPause" type="button" class="btn btn-play">
+            <span class="live-indicator" id="liveDot"></span>
+            <span id="playPauseText">暫停動畫 (Playing)</span>
+          </button>
+          <button id="btnSnapLocked" type="button" class="btn btn-snap active-locked">
+            FIG. 13A 鎖定狀態 (First Position)
+          </button>
+          <button id="btnSnapUnlocked" type="button" class="btn btn-snap">
+            FIG. 13B 解鎖狀態 (Second Position)
+          </button>
+        </div>
+
+        <div class="toggle-group">
+          <label class="toggle-pill">
+            <input type="checkbox" id="chkXray" checked />
+            <span>透視剖面 (X-Ray Cutaway)</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="chkBoundaries" checked />
+            <span>凸顯凹槽三面邊界</span>
+          </label>
+          <label class="toggle-pill">
+            <input type="checkbox" id="chkLabels" checked />
+            <span>顯示詳細標記</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Real-Time Manual Sliders -->
+      <div class="sliders-grid">
+        <div class="slider-card">
+          <label for="sliderLever">把手旋轉進度 (Lever Rotation)</label>
+          <input type="range" id="sliderLever" min="0" max="100" step="1" value="0" />
+          <span class="slider-val" id="valLever">0% 鎖定</span>
+        </div>
+
+        <div class="slider-card" id="railSliderCard">
+          <label for="sliderRail">內梯軌高度調整 (Inner Rail Slide)</label>
+          <input type="range" id="sliderRail" min="-88" max="88" step="1" value="0" />
+          <span class="slider-val" id="valRail">開孔 #3 對齊</span>
+          <div class="lock-toast" id="lockToast">
+            已鎖定：卡合銷 (150) 貫穿對齊開孔 (103)，請先旋轉解鎖至 FIG. 13B！
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+
+    <!-- Left: Interactive Technical SVG Canvas -->
+    <section class="stage-card">
+      <div class="stage-topbar">
+        <div class="phase-strip">
+          <span class="fig-tag" id="figTag">FIG. 13A</span>
+          <span class="stage-subtitle" id="stageSubtitle">階段 1：鎖定狀態（First Rotational Position）— 支架過半置於凹槽內</span>
+        </div>
+        <span class="stage-hint">點擊或懸停元件與標記以檢視判決依據</span>
+      </div>
+      <div class="cycle-progress-track">
+        <div class="cycle-progress-fill" id="cycleProgressBar"></div>
+      </div>
+
+      <div class="svg-container">
+        <svg id="patentSvg" viewBox="0 0 760 540" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Metallic Gradients -->
+            <linearGradient id="outerRailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#8B9EB0" />
+              <stop offset="28%" stop-color="#CFD8E3" />
+              <stop offset="72%" stop-color="#E6ECF2" />
+              <stop offset="100%" stop-color="#8B9EB0" />
+            </linearGradient>
+            <linearGradient id="innerRailGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#5E7387" />
+              <stop offset="35%" stop-color="#94A7B8" />
+              <stop offset="75%" stop-color="#BCCAD6" />
+              <stop offset="100%" stop-color="#5E7387" />
+            </linearGradient>
+            <linearGradient id="rungGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#C8D3DE" />
+              <stop offset="48%" stop-color="#F1F5F9" />
+              <stop offset="100%" stop-color="#94A3B8" />
+            </linearGradient>
+            <linearGradient id="leverShellGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#2D4156" />
+              <stop offset="55%" stop-color="#1A2B3C" />
+              <stop offset="100%" stop-color="#0F1B26" />
+            </linearGradient>
+            <linearGradient id="bracketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#14968C" />
+              <stop offset="65%" stop-color="#0F766E" />
+              <stop offset="100%" stop-color="#0A544F" />
+            </linearGradient>
+            <linearGradient id="cavityFillGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#D97706" stop-opacity="0.18" />
+            </linearGradient>
+            <linearGradient id="pinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#EF4444" />
+              <stop offset="45%" stop-color="#C92A2A" />
+              <stop offset="100%" stop-color="#8A1C1C" />
+            </linearGradient>
+            <!-- Clip inner rail inside vertical stage bounds -->
+            <clipPath id="innerRailClip">
+              <rect x="330" y="16" width="48" height="498" />
+            </clipPath>
+            <!-- Arrowhead Marker -->
+            <marker id="arrowOrange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#C85A32" />
+            </marker>
+            <marker id="arrowTeal" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E" />
+            </marker>
+          </defs>
+
+          <!-- Technical Blueprint Margin Guides -->
+          <g stroke="#E2DDD5" stroke-width="0.9" stroke-dasharray="4 4">
+            <line x1="202" y1="16" x2="202" y2="524" />
+            <line x1="552" y1="16" x2="552" y2="524" />
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 1. HORIZONTAL RUNG (107)                                 -->
+          <!-- ======================================================== -->
+          <g id="part-107" class="svg-part" data-part="107">
+            <rect x="216" y="248" width="106" height="46" rx="4" fill="url(#rungGrad)" stroke="#334155" stroke-width="1.8" />
+            <line x1="216" y1="261" x2="322" y2="261" stroke="#94A3B8" stroke-width="1.2" />
+            <line x1="216" y1="281" x2="322" y2="281" stroke="#94A3B8" stroke-width="1.2" />
+            <!-- Curved lower grip bracket matching FIG. 13A/13B -->
+            <path d="M 226 294 L 322 294 L 322 310 C 300 310 288 322 258 322 C 238 322 229 309 226 294 Z"
+                  fill="#DDE5ED" stroke="#475569" stroke-width="1.6" />
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 2. INNER RAIL (101 / Third Rail) - Telescopes Vertically -->
+          <!-- ======================================================== -->
+          <g id="part-101" class="svg-part" data-part="101" clip-path="url(#innerRailClip)">
+            <g id="innerRailGroup" transform="translate(0, 0)">
+              <!-- Rail Shaft -->
+              <rect x="334" y="-80" width="40" height="690" rx="3" fill="url(#innerRailGrad)" stroke="#1A2B3C" stroke-width="1.8" />
+              <!-- Subtle center guide groove -->
+              <line x1="346" y1="-80" x2="346" y2="610" stroke="#475569" stroke-width="1" stroke-dasharray="6 4" opacity="0.55" />
+
+              <!-- 5 Evenly Spaced Circular Height Openings (44px pitch) -->
+              <!-- Opening #1 (cy=108), #2 (cy=152), #3 (cy=196 Default), #4 (cy=240), #5 (cy=284) -->
+              <g>
+                <circle cx="354" cy="108" r="10.5" fill="#1A2B3C" stroke="#0F172A" stroke-width="1.6" />
+                <text x="354" y="111.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E2E8F0">#1</text>
+
+                <circle cx="354" cy="152" r="10.5" fill="#1A2B3C" stroke="#0F172A" stroke-width="1.6" />
+                <text x="354" y="155.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E2E8F0">#2</text>
+
+                <circle cx="354" cy="196" r="10.5" fill="#1A2B3C" stroke="#0F172A" stroke-width="1.6" />
+                <text x="354" y="199.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E2E8F0">#3</text>
+
+                <circle cx="354" cy="240" r="10.5" fill="#1A2B3C" stroke="#0F172A" stroke-width="1.6" />
+                <text x="354" y="243.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E2E8F0">#4</text>
+
+                <circle cx="354" cy="284" r="10.5" fill="#1A2B3C" stroke="#0F172A" stroke-width="1.6" />
+                <text x="354" y="287.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#E2E8F0">#5</text>
+              </g>
+            </g>
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 3. OUTER RAIL (102 / First Rail) with Cutaway Window     -->
+          <!-- ======================================================== -->
+          <g id="part-102" class="svg-part" data-part="102">
+            <!-- Left wall -->
+            <rect x="322" y="102" width="12" height="412" fill="url(#outerRailGrad)" stroke="#1A2B3C" stroke-width="1.8" />
+            <!-- Right wall (split at first opening y=185..207) -->
+            <rect x="374" y="102" width="12" height="83" fill="url(#outerRailGrad)" stroke="#1A2B3C" stroke-width="1.8" />
+            <rect x="374" y="207" width="12" height="307" fill="url(#outerRailGrad)" stroke="#1A2B3C" stroke-width="1.8" />
+            <!-- Top sleeve cap -->
+            <path d="M 319 102 L 389 102 L 386 118 L 322 118 Z" fill="#CFD8E3" stroke="#1A2B3C" stroke-width="1.8" />
+            <!-- Lower solid front cover below cutaway window -->
+            <rect x="322" y="294" width="64" height="220" fill="url(#outerRailGrad)" stroke="#1A2B3C" stroke-width="1.8" />
+            <!-- Cutaway inspection window border -->
+            <rect x="334" y="122" width="40" height="172" fill="none" stroke="#475569" stroke-width="1.3" stroke-dasharray="4 3" />
+          </g>
+
+          <!-- ALIGNED OPENINGS (103) HIGHLIGHT RING -->
+          <g id="part-103" class="svg-part" data-part="103">
+            <rect x="372" y="185" width="16" height="22" rx="3" fill="#FEE2E2" fill-opacity="0.45" stroke="#C92A2A" stroke-width="1.8" stroke-dasharray="3 2" />
+            <circle id="openingPulseRing" cx="354" cy="196" r="14" fill="none" stroke="#C92A2A" stroke-width="2" stroke-dasharray="4 2" opacity="0.7" />
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 4. FIRST BRACKET (153) - Coupled to Outer Rail Right     -->
+          <!-- ======================================================== -->
+          <g id="part-153" class="svg-part" data-part="153">
+            <!-- Base mounting flange along rail x=386 -->
+            <rect x="386" y="246" width="10" height="114" rx="2" fill="#0A544F" stroke="#063F3B" stroke-width="1.5" />
+            <!-- Curved/angled bracket body protruding rightward & downward (FIG. 13A) -->
+            <path d="M 386 248
+                     L 416 258
+                     C 430 264, 438 280, 440 304
+                     L 445 364
+                     C 446 384, 436 398, 422 400
+                     C 406 402, 392 382, 386 364
+                     Z"
+                  fill="url(#bracketGrad)" fill-opacity="0.92" stroke="#064E3B" stroke-width="2" />
+            <!-- Structural contour rib inside bracket -->
+            <path d="M 396 270 C 414 276, 424 290, 426 318 L 429 366 C 429 380, 422 387, 412 386"
+                  fill="none" stroke="#99F6E4" stroke-width="1.5" stroke-opacity="0.7" />
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 5. FIRST ENGAGEMENT PIN (150) - Translates Horizontally  -->
+          <!-- ======================================================== -->
+          <g id="part-150" class="svg-part" data-part="150">
+            <g id="engagementPinGroup" transform="translate(0, 0)">
+              <!-- Pulse glow halo when engaged in Phase 1 -->
+              <rect id="pinPulseGlow" x="340" y="185" width="90" height="22" rx="8" fill="#EF4444" opacity="0" />
+              <!-- Horizontal cylindrical pin shaft -->
+              <rect x="344" y="188" width="82" height="16" rx="5" fill="url(#pinGrad)" stroke="#7F1D1D" stroke-width="1.8" />
+              <!-- Specular highlight -->
+              <line x1="349" y1="192" x2="418" y2="192" stroke="#FCA5A5" stroke-width="1.8" stroke-linecap="round" />
+              <!-- Vertical linkage coupling clevis & slot for Pin 155 -->
+              <rect x="408" y="185" width="18" height="28" rx="4" fill="#991B1B" stroke="#7F1D1D" stroke-width="1.5" />
+              <rect x="413" y="189" width="8" height="20" rx="3" fill="#450A0A" stroke="#FCA5A5" stroke-width="1" />
+            </g>
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 6. FIRST COMPONENT / LEVER (152) + CAVITY                -->
+          <!-- Pivots clockwise around Defined Axis 154 at (408, 294)   -->
+          <!-- ======================================================== -->
+          <g id="leverRotateGroup" transform="rotate(0, 408, 294)">
+            <!-- Hollowed-Out CAVITY Space inside Lever 152 -->
+            <g id="part-cavity" class="svg-part" data-part="cavity">
+              <path id="cavityFillPath"
+                    d="M 387 180
+                       C 388 167, 418 164, 434 179
+                       C 444 189, 448 214, 450 264
+                       L 460 398
+                       C 460 407, 452 414, 442 412
+                       L 398 394
+                       L 387 368
+                       Z"
+                    fill="url(#cavityFillGrad)" stroke="#D97706" stroke-width="2" stroke-dasharray="5 3" />
+            </g>
+
+            <!-- Lever Outer Body Wall (152) -->
+            <g id="part-152" class="svg-part" data-part="152">
+              <!-- Outer structural frame / rounded upper cap -->
+              <path id="leverFramePath"
+                    d="M 386 179
+                       C 386 158, 422 154, 444 173
+                       C 458 186, 463 218, 466 272
+                       L 477 416
+                       C 478 430, 466 439, 454 434
+                       L 442 428
+                       C 450 419, 454 409, 452 396
+                       L 442 268
+                       C 440 220, 436 194, 424 184
+                       C 412 174, 394 175, 387 182
+                       Z"
+                    fill="url(#leverShellGrad)" fill-opacity="0.82" stroke="#0F172A" stroke-width="2" />
+              <!-- Side Face Wall (Opacity controlled by X-Ray Cutaway checkbox) -->
+              <path id="leverSideCover"
+                    d="M 387 182
+                       C 394 175, 412 174, 424 184
+                       C 436 194, 440 220, 442 268
+                       L 452 396
+                       C 454 409, 450 419, 442 428
+                       L 396 396
+                       L 386 368
+                       Z"
+                    fill="#1A2B3C" fill-opacity="0.18" stroke="#334155" stroke-width="1.2" />
+            </g>
+
+            <!-- LINKAGE PIN (155) mounted on upper Lever (152) -->
+            <g id="part-155" class="svg-part" data-part="155">
+              <circle cx="417" cy="196" r="6.5" fill="#F8FAFC" stroke="#1A2B3C" stroke-width="2.2" />
+              <circle cx="417" cy="196" r="2.2" fill="#C92A2A" />
+            </g>
+
+            <!-- CAVITY BOUNDARIES ON LEVER: (1) Top Rounded Closed + (3) Bottom Open -->
+            <g id="cavityLeverBounds">
+              <!-- Boundary 1: Closed Rounded Upper Portion -->
+              <path d="M 386 177 C 392 158, 426 157, 444 175" fill="none" stroke="#D97706" stroke-width="5" stroke-linecap="round" />
+              <!-- Boundary 3: Open Lower End -->
+              <line x1="395" y1="398" x2="452" y2="419" stroke="#0F766E" stroke-width="3.5" stroke-dasharray="6 4" />
+            </g>
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 7. CAVITY BOUNDARY (2) ON RAIL PLANE + COMPACT BADGES    -->
+          <!-- ======================================================== -->
+          <g id="cavityRailBounds">
+            <!-- Boundary 2: Blocked off on underside by plane of rail 102 -->
+            <line x1="386" y1="176" x2="386" y2="382" stroke="#C85A32" stroke-width="5" stroke-linecap="round" />
+            <!-- Compact Inline Boundary Number Badges -->
+            <g font-size="10.5" font-weight="700">
+              <circle cx="415" cy="153" r="9.5" fill="#D97706" />
+              <text x="415" y="157" text-anchor="middle" fill="#FFFFFF">1</text>
+
+              <circle cx="386" cy="276" r="9.5" fill="#C85A32" />
+              <text x="386" y="280" text-anchor="middle" fill="#FFFFFF">2</text>
+
+              <circle cx="424" cy="422" r="9.5" fill="#0F766E" />
+              <text x="424" y="426" text-anchor="middle" fill="#FFFFFF">3</text>
+            </g>
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 8. DEFINED AXIS / PIVOT PIN (154) - Stationary Pivot     -->
+          <!-- ======================================================== -->
+          <g id="part-154" class="svg-part" data-part="154">
+            <circle cx="408" cy="294" r="9.5" fill="#FFFFFF" stroke="#1A2B3C" stroke-width="2.6" />
+            <circle cx="408" cy="294" r="3.5" fill="#1A2B3C" />
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 9. DYNAMIC DIRECTIONAL MOTION INDICATORS                 -->
+          <!-- ======================================================== -->
+          <!-- Lever Pivot Indicator during transition -->
+          <g id="motionArrowUnlock" opacity="0">
+            <path d="M 488 188 A 95 95 0 0 1 504 222" fill="none" stroke="#C85A32" stroke-width="3" marker-end="url(#arrowOrange)" />
+            <text x="478" y="176" font-size="10.5" font-weight="700" fill="#C85A32">順時針解鎖</text>
+          </g>
+          <g id="motionArrowLock" opacity="0">
+            <path d="M 504 222 A 95 95 0 0 0 488 188" fill="none" stroke="#0F766E" stroke-width="3" marker-end="url(#arrowTeal)" />
+            <text x="478" y="176" font-size="10.5" font-weight="700" fill="#0F766E">逆時針回鎖</text>
+          </g>
+          <!-- Inner Rail Sliding Arrows during Phase 3 -->
+          <g id="motionArrowRail" opacity="0">
+            <line x1="354" y1="68" x2="354" y2="32" stroke="#C85A32" stroke-width="3" marker-end="url(#arrowOrange)" />
+            <line x1="354" y1="68" x2="354" y2="96" stroke="#C85A32" stroke-width="3" marker-end="url(#arrowOrange)" />
+            <rect x="292" y="53" width="40" height="18" rx="4" fill="#C85A32" />
+            <text x="312" y="65.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">伸縮中</text>
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 10. THREE-BOUNDARY CALLOUT KEY (Bottom-Left Margin)      -->
+          <!-- ======================================================== -->
+          <g id="boundaryLegendBox">
+            <rect x="8" y="346" width="186" height="174" rx="10" fill="#FFFFFF" stroke="#E0D8CC" stroke-width="1.4" />
+            <rect x="8" y="346" width="186" height="28" rx="10" fill="#1A2B3C" />
+            <rect x="8" y="364" width="186" height="10" fill="#1A2B3C" />
+            <text x="101" y="364" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">凹槽三面邊界 (CAFC p. 9)</text>
+
+            <circle cx="24" cy="392" r="7.5" fill="#D97706" />
+            <text x="24" y="395.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">1</text>
+            <text x="37" y="391" font-size="10.5" font-weight="700" fill="#92400E">頂端封閉 (Bounded Top)</text>
+            <text x="37" y="405" font-size="9.5" fill="#4A5B6C">把手 152 圓弧上部封住</text>
+
+            <circle cx="24" cy="434" r="7.5" fill="#C85A32" />
+            <text x="24" y="437.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">2</text>
+            <text x="37" y="433" font-size="10.5" font-weight="700" fill="#9A3412">內側阻擋 (Blocked Side)</text>
+            <text x="37" y="447" font-size="9.5" fill="#4A5B6C">外梯軌 102 平面封閉內側</text>
+
+            <circle cx="24" cy="476" r="7.5" fill="#0F766E" />
+            <text x="24" y="479.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFFFFF">3</text>
+            <text x="37" y="475" font-size="10.5" font-weight="700" fill="#065F46">僅下端開放 (Open End)</text>
+            <text x="37" y="489" font-size="9.5" fill="#4A5B6C">任何方向皆未一路貫通</text>
+            <text x="37" y="504" font-size="9" font-weight="700" fill="#0F766E">NOT passing all the way through</text>
+          </g>
+
+          <!-- ======================================================== -->
+          <!-- 11. NON-OVERLAPPING CALLOUT LABELS (10 VERIFIED NUMERALS)-->
+          <!-- ======================================================== -->
+          <g id="calloutLabelsLayer">
+            <!-- LEFT MARGIN: 101, 102, 103, 107 -->
+            <g class="callout-item" data-part="101">
+              <polyline class="callout-leader" points="194,54 334,54" fill="none" stroke="#64748B" stroke-width="1.3" />
+              <circle cx="334" cy="54" r="3" fill="#64748B" />
+              <rect class="callout-rect" x="8" y="32" width="186" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="18" y="50" font-size="11.5" font-weight="700" fill="#1A2B3C">101 內梯軌 (Inner Rail)</text>
+              <text x="18" y="66" font-size="9.5" fill="#4A5B6C">Third Rail｜解鎖可上下伸縮</text>
+            </g>
+
+            <g class="callout-item" data-part="102">
+              <polyline class="callout-leader" points="194,122 322,122" fill="none" stroke="#64748B" stroke-width="1.3" />
+              <circle cx="322" cy="122" r="3" fill="#64748B" />
+              <rect class="callout-rect" x="8" y="100" width="186" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="18" y="118" font-size="11.5" font-weight="700" fill="#1A2B3C">102 外梯軌 (Outer Rail)</text>
+              <text x="18" y="134" font-size="9.5" fill="#4A5B6C">First Rail｜右側平面阻擋凹槽</text>
+            </g>
+
+            <g class="callout-item" data-part="103">
+              <polyline class="callout-leader" points="194,196 340,196" fill="none" stroke="#C92A2A" stroke-width="1.3" stroke-dasharray="3 2" />
+              <circle cx="340" cy="196" r="3" fill="#C92A2A" />
+              <rect class="callout-rect" x="8" y="174" width="186" height="44" rx="8" fill="#FFF5F5" stroke="#FCA5A5" stroke-width="1.3" />
+              <text x="18" y="192" font-size="11.5" font-weight="700" fill="#991B1B">103 對齊開孔</text>
+              <text x="18" y="208" font-size="9.5" fill="#7F1D1D">Aligned Openings (內外軌孔洞)</text>
+            </g>
+
+            <g class="callout-item" data-part="107">
+              <polyline class="callout-leader" points="194,270 216,270" fill="none" stroke="#64748B" stroke-width="1.3" />
+              <circle cx="216" cy="270" r="3" fill="#64748B" />
+              <rect class="callout-rect" x="8" y="248" width="186" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="18" y="266" font-size="11.5" font-weight="700" fill="#1A2B3C">107 橫桿 / 踏板 (Rung)</text>
+              <text x="18" y="282" font-size="9.5" fill="#4A5B6C">連接梯軌之水平階梯橫桿</text>
+            </g>
+
+            <!-- RIGHT MARGIN: 104, 150, 155, Cavity, 154, 153, 152 -->
+            <g class="callout-item" data-part="104">
+              <polyline class="callout-leader" points="562,48 518,48 438,164" fill="none" stroke="#64748B" stroke-width="1.3" />
+              <circle cx="438" cy="164" r="3" fill="#64748B" />
+              <rect class="callout-rect" x="562" y="26" width="190" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="572" y="44" font-size="11.5" font-weight="700" fill="#1A2B3C">104 第一鎖定機構</text>
+              <text x="572" y="60" font-size="9.5" fill="#4A5B6C">First Locking Mechanism</text>
+            </g>
+
+            <g class="callout-item" data-part="150">
+              <polyline class="callout-leader" points="562,114 510,114 402,186" fill="none" stroke="#C92A2A" stroke-width="1.3" />
+              <circle cx="402" cy="186" r="3" fill="#C92A2A" />
+              <rect class="callout-rect" x="562" y="92" width="190" height="44" rx="8" fill="#FFF5F5" stroke="#FCA5A5" stroke-width="1.3" />
+              <text x="572" y="110" font-size="11.5" font-weight="700" fill="#991B1B">150 第一卡合銷</text>
+              <text x="572" y="126" font-size="9.5" fill="#7F1D1D">First Engagement Pin (橫移鎖定)</text>
+            </g>
+
+            <g class="callout-item" data-part="155">
+              <polyline class="callout-leader" points="562,180 510,180 424,195" fill="none" stroke="#64748B" stroke-width="1.3" />
+              <circle cx="424" cy="195" r="3" fill="#64748B" />
+              <rect class="callout-rect" x="562" y="158" width="190" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="572" y="176" font-size="11.5" font-weight="700" fill="#1A2B3C">155 連動銷 (Linkage Pin)</text>
+              <text x="572" y="192" font-size="9.5" fill="#4A5B6C">隨把手旋轉，牽引卡合銷 150</text>
+            </g>
+
+            <g class="callout-item" data-part="cavity">
+              <polyline class="callout-leader" points="562,248 446,248" fill="none" stroke="#D97706" stroke-width="1.5" />
+              <circle cx="446" cy="248" r="3.5" fill="#D97706" />
+              <rect class="callout-rect" x="562" y="224" width="190" height="48" rx="8" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.5" />
+              <text x="572" y="243" font-size="11.5" font-weight="700" fill="#B45309">Cavity 凹槽空間（爭點核心）</text>
+              <text x="572" y="260" font-size="9.5" fill="#92400E">未一路貫通之中空空間</text>
+            </g>
+
+            <g class="callout-item" data-part="154">
+              <polyline class="callout-leader" points="562,316 502,316 418,296" fill="none" stroke="#64748B" stroke-width="1.3" />
+              <circle cx="418" cy="296" r="3" fill="#64748B" />
+              <rect class="callout-rect" x="562" y="294" width="190" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="572" y="312" font-size="11.5" font-weight="700" fill="#1A2B3C">154 旋轉軸心 (Defined Axis)</text>
+              <text x="572" y="328" font-size="9.5" fill="#4A5B6C">把手 152 樞轉之固定轉軸</text>
+            </g>
+
+            <g class="callout-item" data-part="153">
+              <polyline class="callout-leader" points="562,384 504,384 442,366" fill="none" stroke="#0F766E" stroke-width="1.4" />
+              <circle cx="442" cy="366" r="3.5" fill="#0F766E" />
+              <rect class="callout-rect" x="562" y="362" width="190" height="44" rx="8" fill="#ECFDF5" stroke="#0F766E" stroke-width="1.3" />
+              <text x="572" y="380" font-size="11.5" font-weight="700" fill="#065F46">153 第一支架 (First Bracket)</text>
+              <text x="572" y="396" font-size="9.5" fill="#0F766E">鎖定時過半體積 (&gt;50%) 置於凹槽</text>
+            </g>
+
+            <g class="callout-item" data-part="152">
+              <polyline class="callout-leader" points="562,452 502,452 472,424" fill="none" stroke="#1A2B3C" stroke-width="1.4" />
+              <circle cx="472" cy="424" r="3" fill="#1A2B3C" />
+              <rect class="callout-rect" x="562" y="430" width="190" height="44" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" />
+              <text x="572" y="448" font-size="11.5" font-weight="700" fill="#1A2B3C">152 第一元件 / 旋轉把手</text>
+              <text x="572" y="464" font-size="9.5" fill="#4A5B6C">First Component (Lever)</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Bottom Quick Inspector Ticker -->
+      <div class="stage-footer">
+        <div class="footer-head">
+          <span class="footer-badge" id="footerBadge">Cavity</span>
+          <span class="footer-title" id="footerTitle">凹槽空間（Cavity defined by the first component）</span>
+        </div>
+        <p class="footer-desc" id="footerDesc">
+          法院採納兩造實質同意之解釋：「未一路貫通之中空空間」（a hollowed-out space, not passing all the way through）。在 FIG. 13A 鎖定狀態下，頂端由把手圓弧上部封閉、內側由梯軌平面阻擋、僅下端開放，故任何方向皆未貫通（CAFC Opinion pp. 5, 9）。
+        </p>
+      </div>
+    </section>
+
+    <!-- Right: Educational 2-Tab Panel -->
+    <aside class="side-card">
+      <div class="tabs-header">
+        <button id="tabBtn1" type="button" class="tab-btn active">
+          請求項 1 動態檢核與詳解
+        </button>
+        <button id="tabBtn2" type="button" class="tab-btn">
+          凹槽 vs. 隧道／塔可殼
+        </button>
+      </div>
+
+      <!-- TAB 1: Live Claim 1 Check & Component Inspector -->
+      <div id="tabPanel1" class="tab-body">
+        <!-- Live Dynamic Status Badges -->
+        <div class="status-grid">
+          <div class="status-box ok" id="boxPos">
+            <div class="status-label">目前旋轉狀態 (Position)</div>
+            <div class="status-value" id="txtPos">FIG. 13A 鎖定狀態</div>
+          </div>
+          <div class="status-box ok" id="boxPin">
+            <div class="status-label">卡合銷 150 (Pin 150)</div>
+            <div class="status-value" id="txtPin">貫穿對齊開孔鎖定</div>
+          </div>
+          <div class="status-box" id="boxRail">
+            <div class="status-label">內梯軌 101 (Inner Rail)</div>
+            <div class="status-value" id="txtRail">鎖定不可滑動（孔 #3）</div>
+          </div>
+          <div class="status-box ok" id="boxAngle">
+            <div class="status-label">把手樞轉角度 (Angle)</div>
+            <div class="status-value" id="txtAngle">0.0° (First Position)</div>
+          </div>
+          <div class="status-box full ok" id="boxCavity">
+            <div class="status-label">凹槽要件即時狀態 (Cavity Limitation — Claim 1)</div>
+            <div class="status-value" id="txtCavity">✓ 符合：超過半數 (&gt;50%) 第一支架置於未一路貫通之凹槽內</div>
+          </div>
+        </div>
+
+        <!-- Component Legal Inspector Card -->
+        <div class="inspector-box">
+          <div class="inspector-header">
+            <span class="inspector-title" id="inspTitle">Cavity — 凹槽空間</span>
+            <span class="inspector-cite" id="inspCite">CAFC pp. 5, 9–10</span>
+          </div>
+          <div class="inspector-claim" id="inspClaim">
+            "a substantial amount of the first bracket is disposed within a cavity defined by the first component"
+          </div>
+          <p class="inspector-text" id="inspText">
+            地院與 CAFC 均指出，在 FIG. 13A 第一旋轉位置中，把手界定之中空空間上端由圓弧頂部封閉、內側由外梯軌平面阻隔、僅下端開放，於任何方向皆未一路貫通，藉此駁回原告剝離梯軌之局部示意圖。
+          </p>
+        </div>
+
+        <!-- Quick-Select Verified Component Chips -->
+        <div>
+          <div class="section-heading">點擊元件編號高亮並檢視對應法理</div>
+          <div class="part-chips" id="partChips">
+            <button type="button" class="part-chip active" data-part="cavity">Cavity 凹槽</button>
+            <button type="button" class="part-chip" data-part="101">101 內梯軌</button>
+            <button type="button" class="part-chip" data-part="102">102 外梯軌</button>
+            <button type="button" class="part-chip" data-part="103">103 對齊開孔</button>
+            <button type="button" class="part-chip" data-part="104">104 鎖定機構</button>
+            <button type="button" class="part-chip" data-part="107">107 橫桿</button>
+            <button type="button" class="part-chip" data-part="150">150 卡合銷</button>
+            <button type="button" class="part-chip" data-part="152">152 旋轉把手</button>
+            <button type="button" class="part-chip" data-part="153">153 第一支架</button>
+            <button type="button" class="part-chip" data-part="154">154 旋轉軸心</button>
+            <button type="button" class="part-chip" data-part="155">155 連動銷</button>
+          </div>
+        </div>
+
+        <!-- Court Claim Construction Summary -->
+        <div class="construction-card">
+          <div class="section-heading" style="color:#C85A32; margin-bottom:2px;">法院維持之請求項解釋 (CAFC pp. 5, 9–10)</div>
+          <ul class="construction-list">
+            <li><span class="term-en">"cavity"</span> ＝ a hollowed-out space (not passing all the way through)</li>
+            <li><span class="term-en">"substantial amount"</span> ＝ more than a majority（超過半數）</li>
+            <li><span class="term-en">"disposed within"</span> ＝ placed inside of（原告未就此上訴）</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TAB 2: Animated Cavity vs. Tunnel / Taco Shell Comparison -->
+      <div id="tabPanel2" class="tab-body hidden">
+        <p class="compare-intro">
+          本案文義侵害與均等論的核心在於「未一路貫通之凹槽」與「兩端開放之貫通空間」的結構界線（CAFC Opinion pp. 6, 9, 11–16）：
+        </p>
+
+        <!-- Left Comparison: Valid '416 Patent Cavity -->
+        <div class="compare-card valid">
+          <div class="compare-head">
+            <span class="compare-title">A. ’416 專利凹槽 (FIG. 13A)</span>
+            <span class="compare-badge valid">符合 Cavity</span>
+          </div>
+          <svg class="compare-svg" viewBox="0 0 320 132" xmlns="http://www.w3.org/2000/svg">
+            <!-- Outer Rail Wall blocking left/underside -->
+            <rect x="28" y="14" width="26" height="104" fill="#CBD5E1" stroke="#334155" stroke-width="1.6" />
+            <text x="41" y="70" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A2B3C" transform="rotate(-90 41 70)">外梯軌 102</text>
+            <!-- Cavity interior -->
+            <path d="M 54 28 C 58 14, 122 14, 130 30 L 138 106 L 54 106 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" />
+            <!-- Closed upper rounded wall -->
+            <path d="M 54 28 C 58 14, 122 14, 130 30" fill="none" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Rail blocking plane -->
+            <line x1="54" y1="26" x2="54" y2="106" stroke="#C85A32" stroke-width="3.5" />
+            <!-- Open bottom mouth -->
+            <line x1="58" y1="106" x2="134" y2="106" stroke="#0F766E" stroke-width="2.2" stroke-dasharray="4 3" />
+            <!-- Animated bouncing arrow path -->
+            <line x1="94" y1="122" x2="94" y2="30" stroke="#0F766E" stroke-width="2" stroke-dasharray="5 4" id="cavityRayLine" />
+            <circle id="cavityProbeDot" cx="94" cy="112" r="5" fill="#0F766E" />
+            <circle id="cavityImpactRing" cx="94" cy="24" r="7" fill="none" stroke="#C85A32" stroke-width="2.2" opacity="0" />
+            <text x="94" y="46" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9A3412">撞壁折返！</text>
+            <!-- Annotations -->
+            <text x="154" y="34" font-size="10.5" font-weight="700" fill="#1A2B3C">① 上端圓弧封閉</text>
+            <text x="154" y="56" font-size="10.5" font-weight="700" fill="#C85A32">② 梯軌平面阻擋內側</text>
+            <text x="154" y="78" font-size="10.5" font-weight="700" fill="#0F766E">③ 僅下端單側開放</text>
+            <text x="154" y="102" font-size="10" font-weight="700" fill="#065F46">→ 未一路貫通</text>
+            <text x="154" y="116" font-size="9" fill="#065F46">(Not passing all the way through)</text>
+          </svg>
+          <p class="compare-desc">
+            通道進入下端開口後，受限於圓弧頂壁與梯軌平面而<strong>無法穿透</strong>，完整符合法院維持之 <code>cavity</code> 定義。
+          </p>
+        </div>
+
+        <!-- Right Comparison: Excluded Tunnel / Taco Shell & Speed Lock Wing Space -->
+        <div class="compare-card excluded">
+          <div class="compare-head">
+            <span class="compare-title">B. 隧道／塔可殼 &amp; Speed Lock 翼部空間</span>
+            <span class="compare-badge excluded">明文排除</span>
+          </div>
+          <svg class="compare-svg" viewBox="0 0 320 132" xmlns="http://www.w3.org/2000/svg">
+            <!-- Tunnel / Taco Shell Channel -->
+            <path d="M 46 38 C 46 18, 134 18, 134 38 L 134 88 C 134 102, 46 102, 46 88 Z"
+                  fill="#FEE2E2" stroke="#C92A2A" stroke-width="2" stroke-dasharray="5 3" />
+            <!-- Open Left & Right End Markers -->
+            <line x1="46" y1="36" x2="46" y2="90" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="3 3" />
+            <line x1="134" y1="36" x2="134" y2="90" stroke="#EF4444" stroke-width="2.5" stroke-dasharray="3 3" />
+            <!-- Animated straight-through dashed arrow -->
+            <line id="tunnelFlowLine" x1="14" y1="62" x2="164" y2="62" stroke="#C92A2A" stroke-width="2.6" stroke-dasharray="7 5" />
+            <polygon points="168,62 158,56 158,68" fill="#C92A2A" />
+            <circle id="tunnelDot1" cx="20" cy="62" r="4.5" fill="#C92A2A" />
+            <circle id="tunnelDot2" cx="90" cy="62" r="4.5" fill="#C92A2A" />
+            <text x="90" y="48" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991B1B">兩端開放・一路貫通</text>
+            <text x="90" y="84" text-anchor="middle" font-size="8.5" fill="#991B1B">Unbounded on both ends</text>
+            <!-- Annotations -->
+            <text x="176" y="34" font-size="10.5" font-weight="700" fill="#991B1B">地院明文排除結構</text>
+            <text x="176" y="54" font-size="9.5" fill="#7F1D1D">• 專家 Smith 意見遭排除</text>
+            <text x="176" y="72" font-size="9.5" fill="#7F1D1D">• 5 個無爭議凹槽僅占</text>
+            <text x="176" y="86" font-size="10" font-weight="700" fill="#C92A2A">  支架 20% 體積 (&lt;50%)</text>
+            <text x="176" y="106" font-size="9.5" fill="#7F1D1D">• 無文義侵害成立</text>
+          </svg>
+          <p class="compare-desc">
+            Tricam Speed Lock 之翼部空間兩端開放如隧道或塔可殼（tunnel / taco shell），不構成系爭凹槽；兩造不爭執之 5 個凹槽僅容納支架 <strong>20%</strong> 體積，未達「超過半數」門檻（CAFC pp. 11–13）。
+          </p>
+        </div>
+
+        <!-- Festo Estoppel Summary Note -->
+        <div class="festo-note">
+          <strong>均等論與 <em>Festo</em> 申請歷史禁反言（CAFC pp. 14–16）：</strong><br />
+          審查階段為克服前案 <strong>Grebinoski</strong>，申請人將「支架大部分遮蔽於梯軌與元件之間」限縮修正為「置於凹槽內」，已放棄非凹槽之遮蔽結構，且切線關聯例外不成立，故原告不得再對翼部空間主張均等論。
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // VERIFIED LEGAL & TECHNICAL METADATA (100% aligned with CAFC Opinion)
+      // =========================================================================
+      const PART_DETAILS = {
+        'cavity': {
+          badge: 'Cavity',
+          title: 'Cavity — 凹槽空間（核心爭點）',
+          cite: 'CAFC pp. 5, 9–10',
+          claim: '"when the first component is in the first rotational position, a substantial amount of the first bracket is disposed within a cavity defined by the first component"',
+          desc: '法院採納兩造實質同意之解釋：「未一路貫通之中空空間」（a hollowed-out space, not passing all the way through）。在 FIG. 13A 中，上端由把手圓弧上部封閉、內側由外梯軌平面阻擋、僅下端開放，於任何方向皆未貫通。'
+        },
+        '101': {
+          badge: '101',
+          title: '101 — 內梯軌 (Inner Rail / Third Rail)',
+          cite: 'CAFC pp. 3–5',
+          claim: '"a second pair of rails including a third rail and a fourth rail, the first pair of rails being slidably coupled with the second pair [of] rails"',
+          desc: '與外梯軌 (102) 滑動耦合之伸縮內軌，沿縱向設有多個高度調整開孔（second openings）。於 FIG. 13B 解鎖狀態下卡合銷 (150) 抽離後，即可自由上下滑動調整梯具高度。'
+        },
+        '102': {
+          badge: '102',
+          title: '102 — 外梯軌 (Outer Rail / First Rail)',
+          cite: 'CAFC pp. 3–5, 9–10',
+          claim: '"a first bracket coupled with the first rail... a first opening formed in the first rail"',
+          desc: '固定側梯軌，承載第一支架 (153) 並設有第一開孔。CAFC 特別強調（第 9–10 頁），在鎖定位置時外梯軌平面封閉凹槽內側，原告將把手自梯軌剝離之局部示意圖忽略了請求項 1 整體空間關係。'
+        },
+        '103': {
+          badge: '103',
+          title: '103 — 對齊開孔 (Aligned Openings)',
+          cite: 'CAFC pp. 3–5',
+          claim: '"extends through a pair of aligned openings including a first opening formed in the first rail and a second opening formed in third rail"',
+          desc: '由外梯軌 (102) 之第一開孔與內梯軌 (101) 之第二開孔對齊形成。鎖定時卡合銷 (150) 貫穿對齊開孔鎖固梯具；解鎖時退出至少一開孔以釋放內梯軌。'
+        },
+        '104': {
+          badge: '104',
+          title: '104 — 第一鎖定機構 (First Locking Mechanism)',
+          cite: 'CAFC pp. 2–5',
+          claim: '"a first locking mechanism comprising: a first bracket... a first component rotatable about a defined axis, a first engagement pin..."',
+          desc: '整體高度鎖定機構，整合第一支架 (153)、旋轉把手 (152)、卡合銷 (150) 與維持機構，用於改善先前技術梯具操作時容易夾傷手指或難以施力之問題。'
+        },
+        '107': {
+          badge: '107',
+          title: '107 — 橫桿 / 踏板 (Rung)',
+          cite: 'CAFC p. 5 (FIG. 13A–B)',
+          claim: '如 ’416 專利圖式 FIG. 13A 及 FIG. 13B 所標示之水平梯階結構。',
+          desc: '自外梯軌 (102) 向左延伸之水平踏階橫桿，作為 FIG. 13A／13B 鎖定機構空間配置之主要視覺參考基準。'
+        },
+        '150': {
+          badge: '150',
+          title: '150 — 第一卡合銷 (First Engagement Pin)',
+          cite: 'CAFC pp. 3–5',
+          claim: '"a first engagement pin coupled with the first component... extends through a pair of aligned openings / is withdrawn from at least one of the first opening and the second opening"',
+          desc: '水平圓柱狀鎖定銷，透過連動銷 (155) 與把手 (152) 耦合。把手順時針旋轉解鎖時向右抽離對齊開孔 (103)；逆時針回鎖時向左推入貫穿開孔。'
+        },
+        '152': {
+          badge: '152',
+          title: '152 — 第一元件 / 旋轉把手 (First Component / Lever)',
+          cite: 'CAFC pp. 3–5, 9',
+          claim: '"a first component rotatable about a defined axis... rotatable from a first rotational position to a second rotational position"',
+          desc: '繞定義軸心 (154) 樞轉之旋轉把手。於 FIG. 13A 鎖定位置時其圓弧上端緊貼外梯軌 (102)，於 FIG. 13B 解鎖位置時順時針向外擺開，露出抽離之卡合銷 (150)。'
+        },
+        '153': {
+          badge: '153',
+          title: '153 — 第一支架 (First Bracket)',
+          cite: 'CAFC pp. 3–5, 13',
+          claim: '"a first bracket coupled with the first rail... a substantial amount of the first bracket is disposed within a cavity"',
+          desc: '固定耦合於外梯軌 (102) 右側之弧形支架。依法院解釋，鎖定時須有「超過半數（more than a majority）」之支架體積置於把手界定之凹槽內；被訴產品 5 個無爭議凹槽僅容納 20% 體積。'
+        },
+        '154': {
+          badge: '154',
+          title: '154 — 旋轉軸心 (Defined Axis / Pivot)',
+          cite: 'CAFC pp. 3, 5',
+          claim: '"a first component rotatable about a defined axis"',
+          desc: '樞接把手 (152) 與支架機構之固定旋轉軸心，界定把手於第一旋轉位置（鎖定）與第二旋轉位置（解鎖）間切換之樞轉運動軌跡。'
+        },
+        '155': {
+          badge: '155',
+          title: '155 — 連動銷 (Linkage Pin)',
+          cite: 'CAFC p. 5 (FIG. 13A–B)',
+          claim: '"a first engagement pin coupled with the first component"',
+          desc: '裝設於把手 (152) 上部之連動銷，容置於卡合銷 (150) 尾端導槽內；將把手繞軸心 (154) 之旋轉運動精準轉換為卡合銷之水平抽離與推入。'
+        }
+      };
+
+      // =========================================================================
+      // KINEMATICS CONSTANTS & STATE
+      // =========================================================================
+      const PIVOT_X = 408;
+      const PIVOT_Y = 294;
+      const LINK_LOCAL_X = 417 - PIVOT_X; // +9
+      const LINK_LOCAL_Y = 196 - PIVOT_Y; // -98
+      const MAX_ANGLE_DEG = 21.5;         // Clockwise rotation from FIG. 13A to FIG. 13B
+      const HOLE_PITCH = 44;              // Spacing between openings #1..#5
+      const CYCLE_TOTAL_SEC = 8.0;        // 2.5 + 1.5 + 2.5 + 1.5
+
+      // State variables
+      let isPlaying = true;
+      let autoTime = 0;
+      let cycleCount = 0;
+      let globalTime = 0;
+      let lastTimestamp = null;
+
+      let leverProgress = 0;      // 0 = FIG. 13A Locked, 1 = FIG. 13B Unlocked
+      let railOffsetY = 0;        // -88 (#5) .. -44 (#4) .. 0 (#3) .. +44 (#2) .. +88 (#1)
+      let cycleStartRailY = 0;
+      let cycleEndRailY = 44;
+
+      // Smooth tween targets for Quick-Snap buttons when paused
+      let tweenLeverTarget = null;
+      let tweenRailTarget = null;
+      let toastTimer = null;
+
+      // DOM elements cache
+      let els = {};
+
+      function easeInOutCubic(t) {
+        const c = Math.max(0, Math.min(1, t));
+        return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+      }
+
+      function getNearestHoleOffset(y) {
+        const snapped = Math.round(y / HOLE_PITCH) * HOLE_PITCH;
+        return Math.max(-88, Math.min(88, snapped));
+      }
+
+      function getHoleNumberFromOffset(y) {
+        // y=+88 -> #1, +44 -> #2, 0 -> #3, -44 -> #4, -88 -> #5
+        const idx = 3 - Math.round(y / HOLE_PITCH);
+        return Math.max(1, Math.min(5, idx));
+      }
+
+      // =========================================================================
+      // MAIN ANIMATION LOOP (requestAnimationFrame)
+      // =========================================================================
+      function tick(timestamp) {
+        if (lastTimestamp === null) {
+          lastTimestamp = timestamp;
+        }
+        const dt = Math.min(0.05, Math.max(0, (timestamp - lastTimestamp) / 1000));
+        lastTimestamp = timestamp;
+        globalTime += dt;
+
+        let activePhase = 0; // 1..4 during auto-cycle, 0 in manual mode
+
+        if (isPlaying) {
+          autoTime += dt;
+          if (autoTime >= CYCLE_TOTAL_SEC) {
+            autoTime -= CYCLE_TOTAL_SEC;
+            cycleCount += 1;
+            cycleStartRailY = cycleEndRailY;
+            // Alternate cleanly between holes #2 (+44), #4 (-44), #3 (0)
+            const seq = [44, -44, 0];
+            cycleEndRailY = seq[cycleCount % seq.length];
+          }
+
+          if (autoTime < 2.5) {
+            // Phase 1 (2.5s): Hold FIG. 13A Locked with subtle pulse
+            activePhase = 1;
+            leverProgress = 0;
+            railOffsetY = cycleStartRailY;
+          } else if (autoTime < 4.0) {
+            // Phase 2 (1.5s): Pivot clockwise to FIG. 13B Unlocked
+            activePhase = 2;
+            const u = (autoTime - 2.5) / 1.5;
+            leverProgress = easeInOutCubic(u);
+            railOffsetY = cycleStartRailY;
+          } else if (autoTime < 6.5) {
+            // Phase 3 (2.5s): Slide inner rail UP and DOWN, then align to new opening
+            activePhase = 3;
+            leverProgress = 1;
+            const u = (autoTime - 4.0) / 2.5;
+            const peakUp = Math.min(88, cycleStartRailY + 44);
+            const peakDown = Math.max(-88, cycleStartRailY - 44);
+
+            if (u < 0.34) {
+              const seg = easeInOutCubic(u / 0.34);
+              railOffsetY = cycleStartRailY + (peakUp - cycleStartRailY) * seg;
+            } else if (u < 0.72) {
+              const seg = easeInOutCubic((u - 0.34) / 0.38);
+              railOffsetY = peakUp + (peakDown - peakUp) * seg;
+            } else {
+              const seg = easeInOutCubic((u - 0.72) / 0.28);
+              railOffsetY = peakDown + (cycleEndRailY - peakDown) * seg;
+            }
+          } else {
+            // Phase 4 (1.5s): Pivot counter-clockwise back to FIG. 13A Locked
+            activePhase = 4;
+            const u = (autoTime - 6.5) / 1.5;
+            leverProgress = 1 - easeInOutCubic(u);
+            railOffsetY = cycleEndRailY;
+          }
+
+          // Update top progress bar
+          els.cycleProgressBar.style.width = ((autoTime / CYCLE_TOTAL_SEC) * 100).toFixed(1) + '%';
+        } else {
+          // Manual / Quick-Snap Smooth Tweening
+          if (tweenRailTarget !== null) {
+            const diffR = tweenRailTarget - railOffsetY;
+            if (Math.abs(diffR) < 0.35) {
+              railOffsetY = tweenRailTarget;
+              tweenRailTarget = null;
+            } else {
+              railOffsetY += diffR * Math.min(1, dt * 10);
+            }
+          }
+          if (tweenLeverTarget !== null) {
+            const diffL = tweenLeverTarget - leverProgress;
+            if (Math.abs(diffL) < 0.004) {
+              leverProgress = tweenLeverTarget;
+              tweenLeverTarget = null;
+            } else {
+              leverProgress += diffL * Math.min(1, dt * 7.5);
+            }
+          }
+        }
+
+        renderMechanism(activePhase);
+        renderComparisonDiagram();
+
+        requestAnimationFrame(tick);
+      }
+
+      // =========================================================================
+      // DIRECT SVG DOM TRANSFORM & VISUAL UPDATES
+      // =========================================================================
+      function renderMechanism(activePhase) {
+        const angleDeg = leverProgress * MAX_ANGLE_DEG;
+        const rad = (angleDeg * Math.PI) / 180;
+
+        // 1. Rotate Lever (152) around Pivot Axis (154) using direct SVG transform
+        els.leverRotateGroup.setAttribute(
+          'transform',
+          'rotate(' + angleDeg.toFixed(2) + ', ' + PIVOT_X + ', ' + PIVOT_Y + ')'
+        );
+
+        // 2. Exact horizontal linkage kinematics for Engagement Pin (150) driven by Linkage Pin (155)
+        // New X of Linkage Pin relative to pivot = x*cos(theta) - y*sin(theta)
+        const rotatedLinkX = LINK_LOCAL_X * Math.cos(rad) - LINK_LOCAL_Y * Math.sin(rad);
+        const pinDeltaX = rotatedLinkX - LINK_LOCAL_X; // 0px at 0°, ~+35.3px at 21.5° (cleanly exits inner rail!)
+        els.engagementPinGroup.setAttribute('transform', 'translate(' + pinDeltaX.toFixed(2) + ', 0)');
+
+        // 3. Translate Inner Rail (101) vertically
+        els.innerRailGroup.setAttribute('transform', 'translate(0, ' + railOffsetY.toFixed(2) + ')');
+
+        // 4. Phase 1 Highlight Pulse on Cavity & Engaged Pin 150
+        const isLockedState = leverProgress < 0.05;
+        if (isLockedState) {
+          const pulse = 0.5 + 0.5 * Math.sin(globalTime * 4.2);
+          els.pinPulseGlow.setAttribute('opacity', (0.12 + pulse * 0.24).toFixed(2));
+          els.cavityFillPath.setAttribute('stroke-width', (2.0 + pulse * 1.4).toFixed(2));
+          els.openingPulseRing.setAttribute('opacity', (0.45 + pulse * 0.45).toFixed(2));
+        } else {
+          els.pinPulseGlow.setAttribute('opacity', '0');
+          els.cavityFillPath.setAttribute('stroke-width', '2');
+          els.openingPulseRing.setAttribute('opacity', '0.25');
+        }
+
+        // 5. Cavity Three-Boundary Overlay (fades smoothly with locked state)
+        const showBounds = els.chkBoundaries.checked;
+        const lockedVis = Math.max(0, 1 - leverProgress * 2.2);
+        const boundOpacity = showBounds ? lockedVis : 0;
+        els.cavityLeverBounds.setAttribute('opacity', boundOpacity.toFixed(2));
+        els.cavityRailBounds.setAttribute('opacity', boundOpacity.toFixed(2));
+        els.boundaryLegendBox.setAttribute('opacity', showBounds ? '1' : '0.25');
+
+        // 6. Directional Motion Arrows during Auto-Cycle
+        els.motionArrowUnlock.setAttribute('opacity', activePhase === 2 ? '0.92' : '0');
+        els.motionArrowLock.setAttribute('opacity', activePhase === 4 ? '0.92' : '0');
+        els.motionArrowRail.setAttribute('opacity', activePhase === 3 ? '0.92' : '0');
+
+        // 7. Sync Sliders & Numeric Displays
+        const pct = Math.round(leverProgress * 100);
+        els.sliderLever.value = String(pct);
+        els.valLever.textContent = pct === 0 ? '0% 鎖定' : (pct === 100 ? '100% 解鎖' : pct + '% 旋轉中');
+
+        els.sliderRail.value = String(Math.round(railOffsetY));
+        const nearestHole = getHoleNumberFromOffset(railOffsetY);
+        const isAligned = Math.abs(railOffsetY - getNearestHoleOffset(railOffsetY)) < 3;
+        els.valRail.textContent = isAligned ? ('開孔 #' + nearestHole + ' 對齊') : '滑動調整中';
+
+        // 8. Sync Header Badges & Right-Side Live Claim 1 Status
+        updateLiveStatusUI(activePhase, angleDeg, nearestHole, isAligned);
+      }
+
+      function updateLiveStatusUI(activePhase, angleDeg, nearestHole, isAligned) {
+        const locked = leverProgress < 0.08;
+        const unlocked = leverProgress > 0.85;
+
+        // Top Stage Banner
+        if (locked) {
+          els.figTag.textContent = 'FIG. 13A';
+          els.figTag.className = 'fig-tag';
+          els.stageSubtitle.textContent = activePhase === 1
+            ? '階段 1：鎖定狀態（First Rotational Position）— 支架過半置於凹槽內'
+            : '鎖定狀態（First Rotational Position）— 卡合銷貫穿對齊開孔';
+        } else if (unlocked) {
+          els.figTag.textContent = 'FIG. 13B';
+          els.figTag.className = 'fig-tag unlocked';
+          els.stageSubtitle.textContent = activePhase === 3
+            ? '階段 3：解鎖伸縮中 — 內梯軌 101 上下滑動切換對齊開孔'
+            : '解鎖狀態（Second Rotational Position）— 卡合銷已抽離，可調整梯軌高度';
+        } else {
+          els.figTag.textContent = '旋轉過渡';
+          els.figTag.className = 'fig-tag moving';
+          els.stageSubtitle.textContent = activePhase === 2
+            ? '階段 2：順時針旋轉解鎖 — 連動銷 (155) 向右拉出卡合銷 (150)'
+            : (activePhase === 4
+              ? '階段 4：逆時針回鎖 — 卡合銷 (150) 向左貫穿新對齊開孔 (103)'
+              : '手動旋轉把手 (152) 檢視連桿與卡合銷連動關係');
+        }
+
+        // Quick-snap button active styling
+        els.btnSnapLocked.classList.toggle('active-locked', locked);
+        els.btnSnapUnlocked.classList.toggle('active-unlocked', unlocked);
+
+        // Right-panel live Claim 1 status boxes
+        els.txtAngle.textContent = angleDeg.toFixed(1) + '° (' + (locked ? 'First Position' : (unlocked ? 'Second Position' : 'Transition')) + ')';
+
+        if (locked) {
+          els.boxPos.className = 'status-box ok';
+          els.txtPos.textContent = 'FIG. 13A 鎖定狀態';
+          els.boxPin.className = 'status-box ok';
+          els.txtPin.textContent = '貫穿對齊開孔鎖定';
+          els.boxRail.className = 'status-box';
+          els.txtRail.textContent = '鎖定不可滑動（開孔 #' + nearestHole + '）';
+          els.boxCavity.className = 'status-box full ok';
+          els.txtCavity.textContent = '✓ 符合：超過半數 (>50%) 第一支架置於未一路貫通之凹槽內';
+        } else if (unlocked) {
+          els.boxPos.className = 'status-box warn';
+          els.txtPos.textContent = 'FIG. 13B 解鎖狀態';
+          els.boxPin.className = 'status-box warn';
+          els.txtPin.textContent = '已自內梯軌開孔抽離';
+          els.boxRail.className = 'status-box ok';
+          els.txtRail.textContent = isAligned ? ('可上下伸縮（對齊 #' + nearestHole + '）') : '可上下伸縮（滑動中）';
+          els.boxCavity.className = 'status-box full warn';
+          els.txtCavity.textContent = '解鎖位置：把手上端向外擺開，露出已抽離之第一卡合銷 (150)';
+        } else {
+          els.boxPos.className = 'status-box warn';
+          els.txtPos.textContent = '旋轉過渡中';
+          els.boxPin.className = 'status-box warn';
+          els.txtPin.textContent = leverProgress > 0.72 ? '已脫離內梯軌' : '抽離／進入開孔中';
+          els.boxRail.className = 'status-box';
+          els.txtRail.textContent = leverProgress > 0.72 ? '可滑動調整' : '卡合銷阻擋中';
+          els.boxCavity.className = 'status-box full';
+          els.txtCavity.textContent = '把手繞定義軸心 (154) 樞轉中，連動銷 (155) 牽引卡合銷橫移';
+        }
+      }
+
+      // =========================================================================
+      // TAB 2 ANIMATED COMPARISON ARROWS (Driven by same rAF loop)
+      // =========================================================================
+      function renderComparisonDiagram() {
+        // Left: Probe enters bottom (y=114), hits closed top (y=26), bounces back
+        const cycle = (globalTime * 0.75) % 1;
+        let probeY;
+        let impactOp = 0;
+        if (cycle < 0.45) {
+          const u = cycle / 0.45;
+          probeY = 116 - u * 90;
+        } else if (cycle < 0.62) {
+          probeY = 26;
+          impactOp = 1 - (cycle - 0.45) / 0.17;
+        } else {
+          const u = (cycle - 0.62) / 0.38;
+          probeY = 26 + u * 90;
+        }
+        els.cavityProbeDot.setAttribute('cy', probeY.toFixed(1));
+        els.cavityImpactRing.setAttribute('opacity', impactOp.toFixed(2));
+        els.cavityImpactRing.setAttribute('r', (6 + (1 - impactOp) * 7).toFixed(1));
+
+        // Right: Straight-through flow arrows & moving dots across both open ends
+        const dashOffset = -(globalTime * 42) % 24;
+        els.tunnelFlowLine.setAttribute('stroke-dashoffset', dashOffset.toFixed(1));
+        const x1 = 16 + ((globalTime * 70) % 146);
+        const x2 = 16 + (((globalTime * 70) + 73) % 146);
+        els.tunnelDot1.setAttribute('cx', x1.toFixed(1));
+        els.tunnelDot2.setAttribute('cx', x2.toFixed(1));
+      }
+
+      // =========================================================================
+      // USER CONTROLS & INTERACTIONS
+      // =========================================================================
+      function setPlaying(playState) {
+        isPlaying = playState;
+        if (isPlaying) {
+          tweenLeverTarget = null;
+          tweenRailTarget = null;
+          cycleStartRailY = getNearestHoleOffset(railOffsetY);
+          cycleEndRailY = cycleStartRailY === 44 ? -44 : 44;
+          autoTime = leverProgress > 0.5 ? 4.0 : 0.0;
+          els.btnPlayPause.classList.remove('paused');
+          els.playPauseText.textContent = '暫停動畫 (Playing)';
+        } else {
+          els.btnPlayPause.classList.add('paused');
+          els.playPauseText.textContent = '播放動畫 (Paused)';
+        }
+      }
+
+      function showLockWarning() {
+        els.railSliderCard.classList.remove('shake');
+        void els.railSliderCard.offsetWidth;
+        els.railSliderCard.classList.add('shake');
+        els.lockToast.classList.add('visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.lockToast.classList.remove('visible');
+          els.railSliderCard.classList.remove('shake');
+        }, 2200);
+      }
+
+      function selectPart(partKey) {
+        const info = PART_DETAILS[partKey];
+        if (!info) return;
+
+        // Clear active highlights
+        document.querySelectorAll('.svg-part.is-selected').forEach(function (el) {
+          el.classList.remove('is-selected');
+        });
+        document.querySelectorAll('.callout-item.is-selected').forEach(function (el) {
+          el.classList.remove('is-selected');
+        });
+        document.querySelectorAll('.part-chip.active').forEach(function (el) {
+          el.classList.remove('active');
+        });
+
+        // Apply active highlights
+        const svgEl = document.getElementById('part-' + partKey);
+        if (svgEl) svgEl.classList.add('is-selected');
+        document.querySelectorAll('.callout-item[data-part="' + partKey + '"]').forEach(function (el) {
+          el.classList.add('is-selected');
+        });
+        document.querySelectorAll('.part-chip[data-part="' + partKey + '"]').forEach(function (el) {
+          el.classList.add('active');
+        });
+
+        // Update both bottom footer & right inspector card
+        els.footerBadge.textContent = info.badge;
+        els.footerTitle.textContent = info.title;
+        els.footerDesc.textContent = info.desc;
+
+        els.inspTitle.textContent = info.title;
+        els.inspCite.textContent = info.cite;
+        els.inspClaim.textContent = info.claim;
+        els.inspText.textContent = info.desc;
+      }
+
+      function switchTab(tabIndex) {
+        if (tabIndex === 1) {
+          els.tabBtn1.classList.add('active');
+          els.tabBtn2.classList.remove('active');
+          els.tabPanel1.classList.remove('hidden');
+          els.tabPanel2.classList.add('hidden');
+        } else {
+          els.tabBtn2.classList.add('active');
+          els.tabBtn1.classList.remove('active');
+          els.tabPanel2.classList.remove('hidden');
+          els.tabPanel1.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // INITIALIZATION (Guaranteed to run immediately on load)
+      // =========================================================================
+      function init() {
+        els = {
+          btnPlayPause: document.getElementById('btnPlayPause'),
+          playPauseText: document.getElementById('playPauseText'),
+          btnSnapLocked: document.getElementById('btnSnapLocked'),
+          btnSnapUnlocked: document.getElementById('btnSnapUnlocked'),
+          chkXray: document.getElementById('chkXray'),
+          chkBoundaries: document.getElementById('chkBoundaries'),
+          chkLabels: document.getElementById('chkLabels'),
+          sliderLever: document.getElementById('sliderLever'),
+          valLever: document.getElementById('valLever'),
+          sliderRail: document.getElementById('sliderRail'),
+          valRail: document.getElementById('valRail'),
+          railSliderCard: document.getElementById('railSliderCard'),
+          lockToast: document.getElementById('lockToast'),
+          figTag: document.getElementById('figTag'),
+          stageSubtitle: document.getElementById('stageSubtitle'),
+          cycleProgressBar: document.getElementById('cycleProgressBar'),
+
+          leverRotateGroup: document.getElementById('leverRotateGroup'),
+          engagementPinGroup: document.getElementById('engagementPinGroup'),
+          innerRailGroup: document.getElementById('innerRailGroup'),
+          leverFramePath: document.getElementById('leverFramePath'),
+          leverSideCover: document.getElementById('leverSideCover'),
+          pinPulseGlow: document.getElementById('pinPulseGlow'),
+          cavityFillPath: document.getElementById('cavityFillPath'),
+          openingPulseRing: document.getElementById('openingPulseRing'),
+          cavityLeverBounds: document.getElementById('cavityLeverBounds'),
+          cavityRailBounds: document.getElementById('cavityRailBounds'),
+          boundaryLegendBox: document.getElementById('boundaryLegendBox'),
+          calloutLabelsLayer: document.getElementById('calloutLabelsLayer'),
+          motionArrowUnlock: document.getElementById('motionArrowUnlock'),
+          motionArrowLock: document.getElementById('motionArrowLock'),
+          motionArrowRail: document.getElementById('motionArrowRail'),
+
+          footerBadge: document.getElementById('footerBadge'),
+          footerTitle: document.getElementById('footerTitle'),
+          footerDesc: document.getElementById('footerDesc'),
+
+          tabBtn1: document.getElementById('tabBtn1'),
+          tabBtn2: document.getElementById('tabBtn2'),
+          tabPanel1: document.getElementById('tabPanel1'),
+          tabPanel2: document.getElementById('tabPanel2'),
+
+          boxPos: document.getElementById('boxPos'),
+          txtPos: document.getElementById('txtPos'),
+          boxPin: document.getElementById('boxPin'),
+          txtPin: document.getElementById('txtPin'),
+          boxRail: document.getElementById('boxRail'),
+          txtRail: document.getElementById('txtRail'),
+          boxAngle: document.getElementById('boxAngle'),
+          txtAngle: document.getElementById('txtAngle'),
+          boxCavity: document.getElementById('boxCavity'),
+          txtCavity: document.getElementById('txtCavity'),
+
+          inspTitle: document.getElementById('inspTitle'),
+          inspCite: document.getElementById('inspCite'),
+          inspClaim: document.getElementById('inspClaim'),
+          inspText: document.getElementById('inspText'),
+
+          cavityProbeDot: document.getElementById('cavityProbeDot'),
+          cavityImpactRing: document.getElementById('cavityImpactRing'),
+          tunnelFlowLine: document.getElementById('tunnelFlowLine'),
+          tunnelDot1: document.getElementById('tunnelDot1'),
+          tunnelDot2: document.getElementById('tunnelDot2')
+        };
+
+        // Bind Button Controls
+        els.btnPlayPause.addEventListener('click', function () {
+          setPlaying(!isPlaying);
+        });
+
+        els.btnSnapLocked.addEventListener('click', function () {
+          setPlaying(false);
+          tweenRailTarget = getNearestHoleOffset(railOffsetY);
+          tweenLeverTarget = 0;
+        });
+
+        els.btnSnapUnlocked.addEventListener('click', function () {
+          setPlaying(false);
+          tweenLeverTarget = 1;
+        });
+
+        // Bind Lever Manual Slider
+        els.sliderLever.addEventListener('input', function (e) {
+          setPlaying(false);
+          tweenLeverTarget = null;
+          const val = parseFloat(e.target.value) / 100;
+          leverProgress = Math.max(0, Math.min(1, val));
+          // Gently align inner rail to nearest opening as pin engages
+          if (leverProgress < 0.72) {
+            tweenRailTarget = getNearestHoleOffset(railOffsetY);
+          }
+        });
+
+        // Bind Inner Rail Manual Slider (Blocks when pin 150 is engaged)
+        els.sliderRail.addEventListener('input', function (e) {
+          if (leverProgress < 0.72) {
+            e.target.value = String(Math.round(railOffsetY));
+            showLockWarning();
+            return;
+          }
+          setPlaying(false);
+          tweenRailTarget = null;
+          railOffsetY = parseFloat(e.target.value);
+        });
+
+        // Bind Layer Checkboxes
+        els.chkXray.addEventListener('change', function (e) {
+          if (e.target.checked) {
+            els.leverFramePath.setAttribute('fill-opacity', '0.82');
+            els.leverSideCover.setAttribute('fill-opacity', '0.18');
+          } else {
+            els.leverFramePath.setAttribute('fill-opacity', '0.98');
+            els.leverSideCover.setAttribute('fill-opacity', '0.93');
+          }
+        });
+
+        els.chkLabels.addEventListener('change', function (e) {
+          els.calloutLabelsLayer.style.display = e.target.checked ? 'inline' : 'none';
+        });
+
+        // Bind Tabs
+        els.tabBtn1.addEventListener('click', function () { switchTab(1); });
+        els.tabBtn2.addEventListener('click', function () { switchTab(2); });
+
+        // Bind Click & Hover for SVG Parts, Callouts, and Inspector Chips
+        document.querySelectorAll('.svg-part, .callout-item, .part-chip').forEach(function (node) {
+          const key = node.getAttribute('data-part');
+          if (!key) return;
+          node.addEventListener('click', function () { selectPart(key); });
+          if (node.classList.contains('svg-part') || node.classList.contains('callout-item')) {
+            node.addEventListener('mouseenter', function () { selectPart(key); });
+          }
+        });
+
+        // Initial Selection & Immediate rAF Startup
+        selectPart('cavity');
+        requestAnimationFrame(tick);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
